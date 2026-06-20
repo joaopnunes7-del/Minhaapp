@@ -1,0 +1,35 @@
+{
+  "summary": "Saldo+ v2 iteration: ALL acceptance criteria pass. Backend pytest 13/13 (added prazo-account persistence and maintenance brand/model coverage; updated seed assertions for 3 accounts). Frontend mobile UI verified end-to-end at 390x844 viewport: Início hero now displays THREE columns (Corrente / Poupança / A Prazo) with correct EUR pt-PT formatting; Finanças shows 6 chips (corrente/poupanca/prazo/movimentos/anual/objetivos); A Prazo cards show Taxa (2.85%) and Vencimento (15/03/2027); Garagem shows 4 sub-chips (geral/manutencao/combustivel/pneus) and Manutenção cards display brand·model (Castrol Edge 5W-30, Brembo Pastilhas Cerâmicas); new 5th 'Mais' tab organized by FINANÇAS / VEÍCULO / SISTEMA; deep links from Mais correctly preselect chips (e.g. tapping 'Depósitos a Prazo' lands on Finanças with chip-prazo active showing 'TOTAL A PRAZO'; 'Manutenção' lands on Garagem with manutenção chip); Alertas screen loads; /nova-conta?tipo=prazo shows 'Taxa de juro (% anual)' and 'Data de vencimento (AAAA-MM-DD)' fields when A Prazo selected; /nova-manutencao shows 'Marca da peça/produto' and 'Modelo / Referência' fields. Seed-demo creates exactly 1 corrente + 1 poupanca + 1 prazo (with interest_rate=2.85, maturity_date=YYYY-03-15) and maintenance with brand/model. Dashboard returns prazo_total and patrimonio = corrente_total + poupanca_total + prazo_total. No regressions.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "expo packages out of sync", "issue": "expo@54.0.34 vs expected ~54.0.35, expo-font@14.0.11 vs ~14.0.12, expo-router@6.0.23 vs ~6.0.24. Pre-existing from iteration 1. Run `npx expo install --fix`. Reference: /var/log/supervisor/expo.err.log"}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saldo_plus.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Run `npx expo install --fix` to align minor expo package versions (pre-existing, non-blocking)."
+  ],
+  "critical_code_review_comments": [
+    "Account model: PUT /accounts overwrites balance with payload value, conflicting with delta-from-transactions; consider stripping balance on update or documenting.",
+    "Maintenance lifespan_km default 0.0 makes 'Estado de Componentes' divide-by-1 fallback show 100% for any record without lifespan; consider requiring or hiding the bar when 0.",
+    "server.py is now 738 lines and includes all routes + seed; still under 750 but consider splitting routes into routers (accounts, vehicles, dashboard) before further growth.",
+    "Dashboard upcoming_expenses already uses calendar.monthrange (fixed from iteration 1 review)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_saldo_plus.py (rewrote: +3 v2 tests, updated seed assertion from 2→3 accounts and patrimonio includes prazo_total)"
+  ],
+  "success_rate": { "backend": "100% (13/13)", "frontend": "100% on all v2 acceptance flows" },
+  "seed_data_creation": "POST /api/seed-demo wipes and creates: 3 accounts (Conta Corrente €1250 / Poupança €5800 / DP 12 meses €3000 @ 2.85% maturity YYYY-03-15), 5 transactions, 4 annual expenses, 2 goals, 1 vehicle (VW Golf), 2 fuel entries, 2 maintenance (Castrol Edge 5W-30 + Brembo Pastilhas Cerâmicas), 1 tire.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All v2 features verified. Backend tests at /app/backend/tests/test_saldo_plus.py. Deep links use query param ?chip=<key> for both /(tabs)/financas and /(tabs)/garagem; valid Finanças chip values: corrente|poupanca|prazo|movimentos|anual|objetivos; valid Garagem chip values: geral|manutencao|combustivel|pneus. Mais items use testID `mais-<label>` (e.g. `mais-Depósitos a Prazo`). Dashboard exposes prazo_total. nova-conta uses query param ?tipo=corrente|poupanca|prazo to preselect type.",
+  "rca_of_issue": "Initial supervisor log showed historical UnboundLocalError on /api/seed-demo (today variable). Resolved after backend WatchFiles auto-reload; subsequent runs return 200 and all tests pass. Not reproducible in current state."
+}

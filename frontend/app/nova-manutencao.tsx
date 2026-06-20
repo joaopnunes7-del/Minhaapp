@@ -13,6 +13,8 @@ export default function NovaManutencao() {
   const [date, setDate] = useState(todayISO());
   const [km, setKm] = useState("");
   const [cost, setCost] = useState("");
+  const [brand, setBrand] = useState("");
+  const [model, setModel] = useState("");
   const [lifespan, setLifespan] = useState(String(DEFAULT_LIFESPAN_KM["oleo"]));
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -25,7 +27,7 @@ export default function NovaManutencao() {
       const v = vs.find(x => x.id === initial);
       if (v) setKm(String(v.current_km));
     });
-  }, []);
+  }, [params.vehicle]);
 
   useEffect(() => {
     setLifespan(String(DEFAULT_LIFESPAN_KM[component] || 0));
@@ -40,7 +42,7 @@ export default function NovaManutencao() {
         vehicle_id: vehicleId, component, date, km: k,
         cost: parseFloat(cost.replace(",", ".")) || 0,
         lifespan_km: parseFloat(lifespan.replace(",", ".")) || 0,
-        notes,
+        brand, model, notes,
       });
       router.back();
     } finally { setSaving(false); }
@@ -56,6 +58,8 @@ export default function NovaManutencao() {
         options={COMPONENT_KEYS.map(k => ({ value: k, label: COMPONENTS_PT[k] }))} onChange={setComponent} />
       <Input label="Data" value={date} onChangeText={setDate} placeholder="AAAA-MM-DD" testID="m-date" />
       <Input label="Quilometragem" value={km} onChangeText={setKm} keyboardType="decimal-pad" testID="m-km" />
+      <Input label="Marca da peça/produto" value={brand} onChangeText={setBrand} placeholder="Ex: Castrol, Brembo" testID="m-brand" />
+      <Input label="Modelo / Referência" value={model} onChangeText={setModel} placeholder="Ex: Edge 5W-30" testID="m-model" />
       <Input label="Custo (€)" value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder="85,00" testID="m-cost" />
       <Input label="Vida útil estimada (km)" value={lifespan} onChangeText={setLifespan} keyboardType="numeric" testID="m-life" />
       <Input label="Observações" value={notes} onChangeText={setNotes} multiline testID="m-notes" />

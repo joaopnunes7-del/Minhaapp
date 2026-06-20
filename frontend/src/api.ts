@@ -23,8 +23,10 @@ export const api = {
 };
 
 export type Account = {
-  id: string; name: string; bank?: string; type: "corrente" | "poupanca";
+  id: string; name: string; bank?: string;
+  type: "corrente" | "poupanca" | "prazo";
   balance: number; goal_id?: string | null;
+  interest_rate?: number; maturity_date?: string | null;
 };
 export type Transaction = {
   id: string; account_id?: string | null; type: "income" | "expense";
@@ -48,7 +50,8 @@ export type FuelEntry = {
 };
 export type MaintenanceRecord = {
   id: string; vehicle_id: string; component: string; date: string; km: number;
-  cost: number; lifespan_km: number; lifespan_years: number; notes?: string;
+  cost: number; lifespan_km: number; lifespan_years: number;
+  brand?: string; model?: string; notes?: string;
 };
 export type Tire = {
   id: string; vehicle_id: string; brand: string; model: string;
@@ -56,6 +59,7 @@ export type Tire = {
 };
 export type Dashboard = {
   patrimonio: number; corrente_total: number; poupanca_total: number;
+  prazo_total: number;
   receitas_mes: number; despesas_mes: number; poupanca_prevista: number;
   reserva_mensal: number; objetivo_poupanca_mensal: number; disponivel: number;
   upcoming_expenses: { id: string; name: string; amount: number; date: string; days_left: number }[];

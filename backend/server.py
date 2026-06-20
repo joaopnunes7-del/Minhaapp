@@ -35,9 +35,11 @@ class Account(BaseModel):
     user_id: str = DEFAULT_USER
     name: str
     bank: Optional[str] = ""
-    type: str = "corrente"  # corrente | poupanca
+    type: str = "corrente"  # corrente | poupanca | prazo
     balance: float = 0.0
     goal_id: Optional[str] = None  # only for poupanca
+    interest_rate: float = 0.0  # for prazo (% anual)
+    maturity_date: Optional[str] = None  # YYYY-MM-DD, for prazo
     created_at: str = Field(default_factory=now_iso)
 
 
@@ -47,6 +49,8 @@ class AccountCreate(BaseModel):
     type: str = "corrente"
     balance: float = 0.0
     goal_id: Optional[str] = None
+    interest_rate: float = 0.0
+    maturity_date: Optional[str] = None
 
 
 class Transaction(BaseModel):
@@ -170,6 +174,8 @@ class MaintenanceRecord(BaseModel):
     cost: float = 0.0
     lifespan_km: float = 0.0  # km de vida útil estimada
     lifespan_years: float = 0.0
+    brand: Optional[str] = ""
+    model: Optional[str] = ""
     notes: Optional[str] = ""
     created_at: str = Field(default_factory=now_iso)
 
@@ -182,6 +188,8 @@ class MaintenanceCreate(BaseModel):
     cost: float = 0.0
     lifespan_km: float = 0.0
     lifespan_years: float = 0.0
+    brand: Optional[str] = ""
+    model: Optional[str] = ""
     notes: Optional[str] = ""
 
 
@@ -502,7 +510,8 @@ async def dashboard():
     accounts = await find_all("accounts")
     corrente_total = sum(a["balance"] for a in accounts if a.get("type") == "corrente")
     poupanca_total = sum(a["balance"] for a in accounts if a.get("type") == "poupanca")
-    patrimonio = corrente_total + poupanca_total
+    prazo_total = sum(a["balance"] for a in accounts if a.get("type") == "prazo")
+    patrimonio = corrente_total + poupanca_total + prazo_total
 
     txs_month = await db.transactions.find(
         {"user_id": DEFAULT_USER, "date": {"$regex": f"^{month_key}"}}, PROJECTION
@@ -545,6 +554,7 @@ async def dashboard():
         "patrimonio": patrimonio,
         "corrente_total": corrente_total,
         "poupanca_total": poupanca_total,
+        "prazo_total": prazo_total,
         "receitas_mes": receitas_mes,
         "despesas_mes": despesas_mes,
         "poupanca_prevista": receitas_mes - despesas_mes,
@@ -646,12 +656,15 @@ async def seed_demo():
     await db.maintenance_records.delete_many({"user_id": DEFAULT_USER})
     await db.tires.delete_many({"user_id": DEFAULT_USER})
 
-    corrente = Account(name="Conta Corrente", bank="Millennium", type="corrente", balance=1250.0)
-    poupanca = Account(name="Poupança", bank="ActivoBank", type="poupanca", balance=5800.0)
-    await db.accounts.insert_many([corrente.dict(), poupanca.dict()])
-
     today = datetime.now(timezone.utc).date()
     month = today.strftime("%Y-%m")
+
+    corrente = Account(name="Conta Corrente", bank="Millennium", type="corrente", balance=1250.0)
+    poupanca = Account(name="Poupança", bank="ActivoBank", type="poupanca", balance=5800.0)
+    prazo = Account(name="DP 12 meses", bank="CGD", type="prazo", balance=3000.0,
+                    interest_rate=2.85, maturity_date=f"{today.year + 1}-03-15")
+    await db.accounts.insert_many([corrente.dict(), poupanca.dict(), prazo.dict()])
+
     txs = [
         Transaction(type="income", category="Salário", amount=1850.0, date=f"{month}-05", description="Salário"),
         Transaction(type="expense", category="Casa", amount=450.0, date=f"{month}-08", description="Renda"),
@@ -689,9 +702,11 @@ async def seed_demo():
 
     maints = [
         MaintenanceRecord(vehicle_id=veh.id, component="oleo", date=f"{today.year}-01-15",
-                          km=115000, cost=85.0, lifespan_km=15000),
+                          km=115000, cost=85.0, lifespan_km=15000,
+                          brand="Castrol", model="Edge 5W-30"),
         MaintenanceRecord(vehicle_id=veh.id, component="travoes", date=f"{today.year-1}-06-20",
-                          km=98000, cost=220.0, lifespan_km=40000),
+                          km=98000, cost=220.0, lifespan_km=40000,
+                          brand="Brembo", model="Pastilhas Cerâmicas"),
     ]
     await db.maintenance_records.insert_many([m.dict() for m in maints])
 

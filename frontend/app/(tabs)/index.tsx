@@ -71,14 +71,18 @@ export default function Inicio() {
             <Text testID="patrimonio-total" style={{ color: "#fff", fontSize: 38, fontWeight: "800", marginTop: 4, letterSpacing: -1 }}>
               {formatEUR(data?.patrimonio || 0)}
             </Text>
-            <View style={{ flexDirection: "row", marginTop: spacing.lg, gap: spacing.lg }}>
+            <View style={{ flexDirection: "row", marginTop: spacing.lg, gap: spacing.md }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: "rgba(255,255,255,0.65)", fontSize: 12 }}>Corrente</Text>
-                <Text style={{ color: "#fff", fontSize: 16, fontWeight: "700", marginTop: 2 }}>{formatEUR(data?.corrente_total || 0)}</Text>
+                <Text style={{ color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "600", textTransform: "uppercase" }}>Corrente</Text>
+                <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700", marginTop: 2 }}>{formatEUR(data?.corrente_total || 0)}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: "rgba(255,255,255,0.65)", fontSize: 12 }}>Poupança</Text>
-                <Text style={{ color: "#fff", fontSize: 16, fontWeight: "700", marginTop: 2 }}>{formatEUR(data?.poupanca_total || 0)}</Text>
+                <Text style={{ color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "600", textTransform: "uppercase" }}>Poupança</Text>
+                <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700", marginTop: 2 }}>{formatEUR(data?.poupanca_total || 0)}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "600", textTransform: "uppercase" }}>A Prazo</Text>
+                <Text style={{ color: "#fff", fontSize: 15, fontWeight: "700", marginTop: 2 }}>{formatEUR(data?.prazo_total || 0)}</Text>
               </View>
             </View>
           </LinearGradient>
