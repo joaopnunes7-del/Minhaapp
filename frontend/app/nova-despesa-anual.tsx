@@ -1,8 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { api } from "@/src/api";
 import { FormShell, Input, PickerChips } from "@/src/form";
+import { CategoryPicker } from "@/src/category-picker";
 import { MONTHS_PT_SHORT } from "@/src/format";
+
+const DEFAULTS = ["Carro", "Casa", "Seguros", "Impostos", "Saúde", "Educação", "Outros"];
 
 export default function NovaDespesaAnual() {
   const router = useRouter();
@@ -11,7 +14,12 @@ export default function NovaDespesaAnual() {
   const [month, setMonth] = useState(1);
   const [day, setDay] = useState("1");
   const [category, setCategory] = useState("Carro");
+  const [dynamicCats, setDynamicCats] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.get<string[]>("/categories?type=expense").then(setDynamicCats).catch(() => {});
+  }, []);
 
   const save = async () => {
     const amt = parseFloat(amount.replace(",", "."));
@@ -31,9 +39,8 @@ export default function NovaDespesaAnual() {
       <PickerChips label="Mês" value={month} testID="an-month"
         options={MONTHS_PT_SHORT.map((m, i) => ({ value: i + 1, label: m }))} onChange={setMonth} />
       <Input label="Dia" value={day} onChangeText={setDay} keyboardType="numeric" placeholder="15" testID="an-day" />
-      <PickerChips label="Categoria" value={category} testID="an-cat"
-        options={["Carro", "Casa", "Seguros", "Impostos", "Outros"].map(c => ({ value: c, label: c }))}
-        onChange={setCategory} />
+      <CategoryPicker label="Categoria" value={category} onChange={setCategory}
+        defaults={DEFAULTS} dynamic={dynamicCats} testID="an-cat" />
     </FormShell>
   );
 }

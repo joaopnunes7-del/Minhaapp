@@ -2,13 +2,15 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { api, Account } from "@/src/api";
 import { FormShell, Input, PickerChips } from "@/src/form";
+import { CategoryPicker } from "@/src/category-picker";
 import { todayISO } from "@/src/format";
 
-const CATEGORIES = ["Salário", "Horas Extra", "Bónus", "Reembolsos", "Outros"];
+const DEFAULTS = ["Salário", "Horas Extra", "Bónus", "Reembolsos", "Outros"];
 
 export default function NovaReceita() {
   const router = useRouter();
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [dynamicCats, setDynamicCats] = useState<string[]>([]);
   const [accountId, setAccountId] = useState<string>("");
   const [category, setCategory] = useState("Salário");
   const [amount, setAmount] = useState("");
@@ -18,15 +20,16 @@ export default function NovaReceita() {
 
   useEffect(() => {
     api.get<Account[]>("/accounts").then(a => { setAccounts(a); if (a[0]) setAccountId(a[0].id); });
+    api.get<string[]>("/categories?type=income").then(setDynamicCats).catch(() => {});
   }, []);
 
   const save = async () => {
     const amt = parseFloat(amount.replace(",", "."));
-    if (!amt || amt <= 0) return;
+    if (!amt || amt <= 0 || !category.trim()) return;
     setSaving(true);
     try {
       await api.post("/transactions", {
-        type: "income", category, amount: amt, date, description,
+        type: "income", category: category.trim(), amount: amt, date, description,
         account_id: accountId || null,
       });
       router.back();
@@ -35,8 +38,8 @@ export default function NovaReceita() {
 
   return (
     <FormShell title="Nova Receita" onSave={save} saving={saving}>
-      <PickerChips label="Categoria" value={category} testID="rec-cat"
-        options={CATEGORIES.map(c => ({ value: c, label: c }))} onChange={setCategory} />
+      <CategoryPicker label="Categoria" value={category} onChange={setCategory}
+        defaults={DEFAULTS} dynamic={dynamicCats} testID="rec-cat" />
       <Input label="Valor (€)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0,00" testID="rec-amount" />
       <Input label="Data (AAAA-MM-DD)" value={date} onChangeText={setDate} placeholder="2026-05-15" testID="rec-date" />
       {accounts.length > 0 && (

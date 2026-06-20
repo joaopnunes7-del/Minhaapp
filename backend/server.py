@@ -644,6 +644,18 @@ async def vehicle_report(vehicle_id: str):
     }
 
 
+# --- Categories (distinct used in transactions) ---
+@api_router.get("/categories")
+async def list_categories(type: Optional[str] = None):
+    match: Dict[str, Any] = {"user_id": DEFAULT_USER}
+    if type:
+        match["type"] = type
+    cats = await db.transactions.distinct("category", match)
+    cats = [c for c in cats if c]
+    cats.sort()
+    return cats
+
+
 # --- Reset / Clear all data ---
 @api_router.post("/reset")
 async def reset_data():
