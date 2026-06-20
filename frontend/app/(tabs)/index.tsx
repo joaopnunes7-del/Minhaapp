@@ -16,7 +16,6 @@ export default function Inicio() {
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(false);
-  const [seeding, setSeeding] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -32,15 +31,8 @@ export default function Inicio() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const handleSeed = async () => {
-    setSeeding(true);
-    try { await api.post("/seed-demo"); await load(); }
-    finally { setSeeding(false); }
-  };
-
   const now = new Date();
   const monthLabel = `${MONTHS_PT[now.getMonth()]} ${now.getFullYear()}`;
-  const isEmpty = !data || data.patrimonio === 0 && data.receitas_mes === 0 && data.despesas_mes === 0;
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.surface }}>
@@ -122,7 +114,7 @@ export default function Inicio() {
                 Sem despesas próximas. Adicione em Finanças → Planeamento Anual.
               </Text>
             ) : (
-              data.upcoming_expenses.map((e, i) => (
+              data.upcoming_expenses.map((e) => (
                 <Row key={e.id}
                   left={
                     <View>
@@ -138,19 +130,6 @@ export default function Inicio() {
             )}
           </Card>
         </View>
-
-        {isEmpty && (
-          <View style={{ marginTop: spacing.xl, paddingHorizontal: spacing.lg }}>
-            <Card>
-              <EmptyState
-                icon="rocket-outline"
-                title="Começar com dados demo"
-                hint="Carregue dados de exemplo para explorar a app rapidamente."
-                action={<PrimaryButton testID="seed-btn" title={seeding ? "A carregar…" : "Carregar dados demo"} icon="cloud-download-outline" loading={seeding} onPress={handleSeed} />}
-              />
-            </Card>
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );

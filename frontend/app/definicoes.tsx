@@ -1,8 +1,8 @@
-import React, { useState, useCallback } from "react";
-import { View, Text, Pressable, ScrollView, Switch } from "react-native";
+import React, { useState } from "react";
+import { View, Text, Pressable, ScrollView, Modal } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, useFocusEffect } from "expo-router";
+import { useRouter } from "expo-router";
 
 import { useTheme, spacing, radius, ThemeMode } from "@/src/theme";
 import { api } from "@/src/api";
@@ -12,13 +12,13 @@ export default function Definicoes() {
   const { c, mode, setMode } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [seeding, setSeeding] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [confirm, setConfirm] = useState(false);
 
-  const seedDemo = async () => {
-    setSeeding(true);
-    try { await api.post("/seed-demo"); router.back(); }
-    finally { setSeeding(false); }
+  const clearAll = async () => {
+    setClearing(true);
+    try { await api.post("/reset"); setConfirm(false); router.back(); }
+    finally { setClearing(false); }
   };
 
   return (
@@ -50,11 +50,14 @@ export default function Definicoes() {
 
         <Card>
           <Text style={{ color: c.onSurface, fontSize: 16, fontWeight: "700", marginBottom: spacing.md }}>Dados</Text>
-          <Pressable testID="seed-demo" onPress={seedDemo} disabled={seeding}
+          <Pressable testID="clear-data" onPress={() => setConfirm(true)} disabled={clearing}
             style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Ionicons name="cloud-download" size={20} color={c.brandPrimary} />
-              <Text style={{ color: c.onSurface, fontSize: 15 }}>{seeding ? "A carregar…" : "Carregar dados demo"}</Text>
+              <Ionicons name="trash" size={20} color={c.error} />
+              <View>
+                <Text style={{ color: c.error, fontSize: 15, fontWeight: "600" }}>Limpar todos os dados</Text>
+                <Text style={{ color: c.onSurfaceTertiary, fontSize: 12, marginTop: 2 }}>Repõe a app a zeros</Text>
+              </View>
             </View>
             <Ionicons name="chevron-forward" size={18} color={c.onSurfaceTertiary} />
           </Pressable>
@@ -62,10 +65,35 @@ export default function Definicoes() {
 
         <Card>
           <Text style={{ color: c.onSurface, fontSize: 16, fontWeight: "700", marginBottom: 4 }}>Sobre</Text>
-          <Text style={{ color: c.onSurfaceSecondary, fontSize: 13 }}>Saldo+ · v1.0</Text>
+          <Text style={{ color: c.onSurfaceSecondary, fontSize: 13 }}>Saldo+ · v1.2</Text>
           <Text style={{ color: c.onSurfaceTertiary, fontSize: 12, marginTop: 4 }}>Gestão financeira pessoal e gestão automóvel.</Text>
         </Card>
       </ScrollView>
+
+      <Modal transparent visible={confirm} animationType="fade" onRequestClose={() => setConfirm(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: spacing.xl }}>
+          <View style={{ backgroundColor: c.surface, borderRadius: radius.lg, padding: spacing.xl }}>
+            <Text style={{ color: c.onSurface, fontSize: 18, fontWeight: "800" }}>Limpar todos os dados?</Text>
+            <Text style={{ color: c.onSurfaceSecondary, fontSize: 14, marginTop: spacing.sm, lineHeight: 20 }}>
+              Esta ação apaga todas as contas, movimentos, objetivos, veículos, manutenções, pneus e abastecimentos. Não pode ser revertida.
+            </Text>
+            <View style={{ flexDirection: "row", gap: spacing.md, marginTop: spacing.xl }}>
+              <Pressable testID="confirm-cancel" onPress={() => setConfirm(false)} style={({ pressed }) => ({
+                flex: 1, paddingVertical: 12, borderRadius: radius.md,
+                backgroundColor: c.surfaceSecondary, alignItems: "center", opacity: pressed ? 0.8 : 1,
+              })}>
+                <Text style={{ color: c.onSurface, fontWeight: "700" }}>Cancelar</Text>
+              </Pressable>
+              <Pressable testID="confirm-clear" onPress={clearAll} disabled={clearing} style={({ pressed }) => ({
+                flex: 1, paddingVertical: 12, borderRadius: radius.md,
+                backgroundColor: c.error, alignItems: "center", opacity: clearing ? 0.6 : pressed ? 0.85 : 1,
+              })}>
+                <Text style={{ color: "#fff", fontWeight: "700" }}>{clearing ? "A limpar…" : "Limpar"}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

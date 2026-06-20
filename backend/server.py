@@ -644,6 +644,15 @@ async def vehicle_report(vehicle_id: str):
     }
 
 
+# --- Reset / Clear all data ---
+@api_router.post("/reset")
+async def reset_data():
+    for col in ["accounts", "transactions", "annual_expenses", "goals",
+                "vehicles", "fuel_entries", "maintenance_records", "tires"]:
+        await db[col].delete_many({"user_id": DEFAULT_USER})
+    return {"ok": True, "message": "Dados limpos."}
+
+
 # --- Seed (dev helper) ---
 @api_router.post("/seed-demo")
 async def seed_demo():
