@@ -1,0 +1,186 @@
+{
+  "app_name": "Saldo+",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "A highly polished, data-forward iOS native interface that merges premium fintech clarity with automotive precision.",
+  "color": {
+    "surface": "#FFFFFF",
+    "onSurface": "#111111",
+    "surfaceSecondary": "#F5F5F7",
+    "onSurfaceSecondary": "#4B4B4D",
+    "surfaceTertiary": "#EAEAEB",
+    "onSurfaceTertiary": "#6B6B6D",
+    "surfaceInverse": "#1C1C1E",
+    "onSurfaceInverse": "#F5F5F7",
+    "brand": "#2E5A44",
+    "brandPrimary": "#2E5A44",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#D97736",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#E5EFE9",
+    "onBrandTertiary": "#1C382A",
+    "success": "#32D74B",
+    "onSuccess": "#FFFFFF",
+    "warning": "#FF9F0A",
+    "onWarning": "#111111",
+    "error": "#FF453A",
+    "onError": "#FFFFFF",
+    "info": "#4A4A4A",
+    "onInfo": "#FFFFFF",
+    "border": "#E5E5EA",
+    "borderStrong": "#C7C7CC",
+    "divider": "#E5E5EA"
+  },
+  "color_dark": {
+    "surface": "#000000",
+    "onSurface": "#FFFFFF",
+    "surfaceSecondary": "#1C1C1E",
+    "onSurfaceSecondary": "#EBEBF5",
+    "surfaceTertiary": "#2C2C2E",
+    "onSurfaceTertiary": "#D1D1D6",
+    "surfaceInverse": "#FFFFFF",
+    "onSurfaceInverse": "#000000",
+    "brand": "#488A6A",
+    "brandPrimary": "#488A6A",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#E58E55",
+    "onBrandSecondary": "#111111",
+    "brandTertiary": "#243D30",
+    "onBrandTertiary": "#A5D6BE",
+    "success": "#32D74B",
+    "onSuccess": "#111111",
+    "warning": "#FF9F0A",
+    "onWarning": "#111111",
+    "error": "#FF453A",
+    "onError": "#FFFFFF",
+    "info": "#EBEBF5",
+    "onInfo": "#111111",
+    "border": "#38383A",
+    "borderStrong": "#545458",
+    "divider": "#38383A"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Geist",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous iOS padding. Avoid dense grids; use single-column layouts for cards with md margin so content can breathe.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "1",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Use for the bottom tab bar where scrolling content flows behind",
+      "Use on sticky headers above scrolling content",
+      "Use for featured summary cards overlaid on subtle gradient or photo background"
+    ],
+    "dont's": [
+      "Never blur body text regions",
+      "Do not use blur on standard list items or input fields",
+      "Do not stack more than 2 blurred surfaces per screen"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "haptics": {
+    "events": {
+      "tab_press": "light",
+      "primary_button": "medium",
+      "toggle_switch": "light",
+      "add_transaction": "success",
+      "error_state": "error"
+    }
+  },
+  "screens": [
+    {
+      "name": "Início",
+      "purpose": "A high-level dashboard combining total financial wealth, monthly cash flow, and urgent vehicle notifications.",
+      "states": {
+        "loading": "Centered spinner with a subtle skeleton for the wealth card",
+        "empty": "Should always have a zero-state graphic (wallet illustration) with a call to action to add the first account or vehicle",
+        "error": "Readable text with a retry button centered on screen"
+      },
+      "layout": "Top header greets user. Primary balance card uses `brandPrimary` with glass over a subtle texture showing Total Patrimony (PT) and Monthly State. Quick actions row (Add Income/Expense, Log Fuel). Below are two vertical lists: Upcoming Expenses and Urgent Maintenance alerts."
+    },
+    {
+      "name": "Finanças",
+      "purpose": "Detailed financial hub for Accounts (Current/Savings), Income/Expenses, Goals, and Annual Planning.",
+      "states": {
+        "loading": "Skeleton rows for accounts and goals",
+        "empty": "Illustration of coins with 'Adicione a sua primeira conta' message",
+        "error": "Error message with retry"
+      },
+      "layout": "Sticky header. Horizontal scrolling cards for Contas at the top. Below, a vertical stack of Poupança Goals (with simple % progress bars) and Planeamento Anual."
+    },
+    {
+      "name": "Garagem",
+      "purpose": "Vehicle management hub for multiple cars, maintenance wear, tires, and fuel tracking.",
+      "states": {
+        "loading": "Skeleton card for vehicle details",
+        "empty": "Empty garage illustration with 'Adicionar Veículo' button",
+        "error": "Error message with retry"
+      },
+      "layout": "Top section is a horizontal pager of vehicles (using `car_hero` image with gradient scrim). Below is a grid of maintenance wear items (Oil, Tires, Brakes) using linear progress bars inside cards, shifting colors (green->yellow->red) based on km/years remaining. Action button to add fuel log (calculating l/100km)."
+    },
+    {
+      "name": "Relatórios",
+      "purpose": "Clean, analytical charts combining financial burn rate and vehicle running costs (cost/km).",
+      "states": {
+        "loading": "Skeleton graph loading state",
+        "empty": "Empty chart illustration stating 'Dados insuficientes'",
+        "error": "Error message with retry"
+      },
+      "layout": "Filter chips at the top (Mês, Ano). Large clean area chart for Expenses vs Income. A secondary bar chart for Fuel Cost/km and Maintenance expenses."
+    }
+  ],
+  "images": {
+    "car_hero": {
+      "url": "https://images.pexels.com/photos/11039663/pexels-photo-11039663.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Sleek side profile of a modern car for the Garagem header"
+    },
+    "empty_finance": {
+      "url": "https://images.pexels.com/photos/6289030/pexels-photo-6289030.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Minimalist wallet and coins illustration for empty state"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Premium Fintech Feel: Use 'Plus Jakarta Sans' for large numbers/balances and 'Geist' for clean, readable tabular data and component labels.",
+    "Banned Colors: NO BLUE, INDIGO, OR PURPLE ANYWHERE. Rely heavily on the provided Moss Green (BrandPrimary) for main actions, Terracotta for warnings, and grayscale tones.",
+    "Dark Mode Setup: Implement the `color_dark` tokens provided in the JSON to enable the required Light/Dark toggle. Avoid pure #000 backgrounds unless it's strictly the main surface, and ensure text on dark cards uses `onSurfaceSecondary` correctly to prevent contrast fatigue.",
+    "Image Scrim Rule: The 'car_hero' image in the Garagem tab must have a top-to-bottom vertical linear-gradient scrim (transparent at 0% to >=70% surfaceInverse at 100%) so that the vehicle name and license plate text placed on top remain legible.",
+    "Progress Bars for Vehicles: The wear system in Garagem must be highly visual. Use linear progress bars (filling up from 0 to 100%) inside rounded `surfaceSecondary` cards. Change the bar color dynamically based on wear (e.g., green > yellow > red) and pair it with a one-liner like 'Revisão em 320 km'.",
+    "Currency formatting: Ensure all values are formatted in Portuguese locale with EUR symbol (€) (e.g., 1.250,00 €).",
+    "Sticky Primary Actions: When a view has a primary CTA (like 'Adicionar Despesa' or 'Registar Combustível'), pin it to the bottom of the screen (respecting safe area) above the scrolling content, using a glassmorphism background to separate it from the content."
+  ]
+}
