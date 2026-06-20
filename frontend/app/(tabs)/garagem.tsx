@@ -1,0 +1,275 @@
+import React, { useCallback, useMemo, useState } from "react";
+import { ScrollView, View, Text, RefreshControl, Pressable, Dimensions } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect, useRouter } from "expo-router";
+
+import { useTheme, spacing, radius } from "@/src/theme";
+import { api, Vehicle, MaintenanceRecord, FuelEntry, Tire } from "@/src/api";
+import { formatEUR, formatKm, COMPONENTS_PT, formatDatePT } from "@/src/format";
+import { Card, SectionTitle, EmptyState, PrimaryButton, ProgressBar, Row, StickyHeader } from "@/src/ui";
+
+const CAR_HERO = "https://images.pexels.com/photos/11039663/pexels-photo-11039663.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940";
+
+export default function Garagem() {
+  const { c } = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [maint, setMaint] = useState<MaintenanceRecord[]>([]);
+  const [fuel, setFuel] = useState<FuelEntry[]>([]);
+  const [tires, setTires] = useState<Tire[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const vs = await api.get<Vehicle[]>("/vehicles");
+      setVehicles(vs);
+      const sid = selectedId && vs.find(v => v.id === selectedId) ? selectedId : (vs[0]?.id ?? null);
+      setSelectedId(sid);
+      if (sid) {
+        const [m, f, t] = await Promise.all([
+          api.get<MaintenanceRecord[]>(`/maintenance?vehicle_id=${sid}`),
+          api.get<FuelEntry[]>(`/fuel-entries?vehicle_id=${sid}`),
+          api.get<Tire[]>(`/tires?vehicle_id=${sid}`),
+        ]);
+        setMaint(m); setFuel(f); setTires(t);
+      } else {
+        setMaint([]); setFuel([]); setTires([]);
+      }
+    } finally { setLoading(false); }
+  }, [selectedId]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const selected = vehicles.find(v => v.id === selectedId);
+
+  // Calculate latest maintenance by component
+  const latestByComponent = useMemo(() => {
+    const map = new Map<string, MaintenanceRecord>();
+    maint.forEach(m => {
+      const existing = map.get(m.component);
+      if (!existing || m.km > existing.km) map.set(m.component, m);
+    });
+    return map;
+  }, [maint]);
+
+  // Fuel summary
+  const fuelStats = useMemo(() => {
+    const sorted = [...fuel].sort((a, b) => a.km - b.km);
+    if (sorted.length < 2) return { consumo: 0, costPerKm: 0, lastPrice: sorted[0]?.price_per_liter || 0 };
+    const kmRange = sorted[sorted.length - 1].km - sorted[0].km;
+    const litersUsed = sorted.slice(1).reduce((s, f) => s + f.liters, 0);
+    const costRange = sorted.slice(1).reduce((s, f) => s + f.total_price, 0);
+    const consumo = kmRange > 0 ? (litersUsed / kmRange) * 100 : 0;
+    const cpk = kmRange > 0 ? costRange / kmRange : 0;
+    return { consumo, costPerKm: cpk, lastPrice: sorted[sorted.length - 1].price_per_liter };
+  }, [fuel]);
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.surface }}>
+      <StickyHeader title="Garagem" right={
+        <Pressable testID="add-vehicle" onPress={() => router.push("/novo-veiculo")}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="add" size={22} color={c.onBrandPrimary} />
+          </View>
+        </Pressable>
+      } />
+
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={c.brandPrimary} />}
+      >
+        {vehicles.length === 0 ? (
+          <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xl }}>
+            <Card>
+              <EmptyState icon="car-outline" title="Garagem vazia"
+                hint="Adicione o seu primeiro veículo para começar a gerir."
+                action={<PrimaryButton title="Adicionar Veículo" icon="add" testID="add-first-vehicle" onPress={() => router.push("/novo-veiculo")} />} />
+            </Card>
+          </View>
+        ) : (
+          <>
+            {/* Vehicle selector chip row */}
+            {vehicles.length > 1 && (
+              <View style={{ height: 56, justifyContent: "center" }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: spacing.lg }}>
+                  {vehicles.map(v => {
+                    const active = v.id === selectedId;
+                    return (
+                      <Pressable key={v.id} testID={`vehicle-chip-${v.id}`}
+                        onPress={() => setSelectedId(v.id)}
+                        style={{
+                          height: 36, paddingHorizontal: 14, borderRadius: 18,
+                          backgroundColor: active ? c.brandPrimary : c.surfaceSecondary,
+                          borderWidth: 1, borderColor: active ? c.brandPrimary : c.border,
+                          flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0,
+                        }}>
+                        <Ionicons name="car-sport" size={14} color={active ? c.onBrandPrimary : c.onSurfaceSecondary} />
+                        <Text style={{ color: active ? c.onBrandPrimary : c.onSurfaceSecondary, fontWeight: "600", fontSize: 13 }}>{v.brand} {v.model}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
+
+            {/* Hero card */}
+            {selected && (
+              <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.sm }}>
+                <View style={{ borderRadius: radius.lg, overflow: "hidden", height: 180, backgroundColor: c.surfaceTertiary }}>
+                  <Image source={{ uri: CAR_HERO }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                  <LinearGradient
+                    colors={["transparent", "rgba(0,0,0,0.85)"]}
+                    style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 0 }}
+                  />
+                  <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg }}>
+                    <Text style={{ color: "#fff", fontSize: 22, fontWeight: "800", letterSpacing: -0.3 }}>
+                      {selected.brand} {selected.model}
+                    </Text>
+                    <View style={{ flexDirection: "row", gap: 8, marginTop: 6, alignItems: "center" }}>
+                      <View style={{ backgroundColor: "rgba(255,255,255,0.2)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
+                        <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>{selected.plate}</Text>
+                      </View>
+                      <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 13 }}>{selected.year} · {selected.fuel_type}</Text>
+                    </View>
+                    <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600", marginTop: 4 }}>{formatKm(selected.current_km)}</Text>
+                  </View>
+                </View>
+              </View>
+            )}
+
+            {/* Quick actions */}
+            <View style={{ flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, marginTop: spacing.lg }}>
+              <QA icon="water" label="Combustível" onPress={() => router.push(`/novo-abastecimento?vehicle=${selectedId}`)} testID="qa-fuel" />
+              <QA icon="construct" label="Manutenção" onPress={() => router.push(`/nova-manutencao?vehicle=${selectedId}`)} testID="qa-maint" />
+              <QA icon="ellipse" label="Pneus" onPress={() => router.push(`/novo-pneu?vehicle=${selectedId}`)} testID="qa-tires" />
+            </View>
+
+            {/* Fuel stats */}
+            <SectionTitle>Combustível</SectionTitle>
+            <View style={{ paddingHorizontal: spacing.lg }}>
+              <Card>
+                <View style={{ flexDirection: "row", gap: spacing.md }}>
+                  <Stat label="Consumo" value={`${fuelStats.consumo.toFixed(1)} l/100km`} />
+                  <Stat label="Custo/km" value={formatEUR(fuelStats.costPerKm)} />
+                  <Stat label="Último €/L" value={`${fuelStats.lastPrice.toFixed(3)} €`} />
+                </View>
+              </Card>
+            </View>
+
+            {/* Wear bars */}
+            <SectionTitle>Estado dos Componentes</SectionTitle>
+            <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
+              {selected && Object.keys(COMPONENTS_PT).map(comp => {
+                const m = latestByComponent.get(comp);
+                if (!m) return null;
+                // Remaining = lifespan - (current_km - install_km)
+                const used = Math.max(0, selected.current_km - m.km);
+                const lifespan = m.lifespan_km || 1;
+                const remainingPct = Math.max(0, Math.min(100, ((lifespan - used) / lifespan) * 100));
+                const remainingKm = Math.max(0, lifespan - used);
+                return (
+                  <View key={comp} style={{ backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: c.border }}>
+                    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                      <Text style={{ color: c.onSurface, fontSize: 15, fontWeight: "700" }}>{COMPONENTS_PT[comp]}</Text>
+                      <Text style={{ color: c.onSurface, fontSize: 14, fontWeight: "700" }}>{remainingPct.toFixed(0)}%</Text>
+                    </View>
+                    <Text style={{ color: c.onSurfaceTertiary, fontSize: 12, marginTop: 4 }}>
+                      {remainingKm > 0 ? `Faltam ${formatKm(remainingKm)}` : "Necessita substituição"}
+                      {` · trocado em ${formatDatePT(m.date)} aos ${formatKm(m.km)}`}
+                    </Text>
+                    <View style={{ marginTop: spacing.md }}>
+                      <ProgressBar value={remainingPct} />
+                    </View>
+                  </View>
+                );
+              })}
+              {selected && Array.from(latestByComponent.keys()).length === 0 && (
+                <Card>
+                  <EmptyState icon="construct-outline" title="Sem manutenções"
+                    hint="Registe a primeira manutenção para acompanhar o desgaste."
+                    action={<PrimaryButton title="Registar Manutenção" icon="add" testID="first-maint" onPress={() => router.push(`/nova-manutencao?vehicle=${selectedId}`)} />} />
+                </Card>
+              )}
+            </View>
+
+            {/* Tires */}
+            {tires.length > 0 && (
+              <>
+                <SectionTitle>Pneus</SectionTitle>
+                <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
+                  {tires.map(t => {
+                    const used = selected ? Math.max(0, selected.current_km - t.install_km) : 0;
+                    const pct = Math.max(0, Math.min(100, ((t.lifespan_km - used) / t.lifespan_km) * 100));
+                    return (
+                      <View key={t.id} style={{ backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: c.border }}>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <Text style={{ color: c.onSurface, fontWeight: "700" }}>{t.brand} {t.model}</Text>
+                          <Text style={{ color: c.onSurface, fontWeight: "700" }}>{pct.toFixed(0)}%</Text>
+                        </View>
+                        <Text style={{ color: c.onSurfaceTertiary, fontSize: 12, marginTop: 4 }}>
+                          {formatKm(used)} percorridos · instalados {formatDatePT(t.install_date)}
+                        </Text>
+                        <View style={{ marginTop: spacing.md }}><ProgressBar value={pct} /></View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </>
+            )}
+
+            {/* Recent fuel */}
+            {fuel.length > 0 && (
+              <>
+                <SectionTitle>Últimos Abastecimentos</SectionTitle>
+                <View style={{ paddingHorizontal: spacing.lg }}>
+                  <Card>
+                    {fuel.slice(0, 5).map(f => (
+                      <Row key={f.id}
+                        left={
+                          <View>
+                            <Text style={{ color: c.onSurface, fontWeight: "600" }}>{f.liters.toFixed(2)} L · {formatKm(f.km)}</Text>
+                            <Text style={{ color: c.onSurfaceTertiary, fontSize: 12, marginTop: 2 }}>{formatDatePT(f.date)} · {f.price_per_liter.toFixed(3)} €/L</Text>
+                          </View>
+                        }
+                        right={<Text style={{ color: c.onSurface, fontWeight: "700" }}>{formatEUR(f.total_price)}</Text>}
+                      />
+                    ))}
+                  </Card>
+                </View>
+              </>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={{ color: c.onSurfaceTertiary, fontSize: 11, fontWeight: "600", textTransform: "uppercase" }}>{label}</Text>
+      <Text style={{ color: c.onSurface, fontSize: 16, fontWeight: "800", marginTop: 4 }}>{value}</Text>
+    </View>
+  );
+}
+
+function QA({ icon, label, onPress, testID }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; testID?: string }) {
+  const { c } = useTheme();
+  return (
+    <Pressable testID={testID} onPress={onPress} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}>
+      <View style={{ backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.md, alignItems: "center", borderWidth: 1, borderColor: c.border }}>
+        <Ionicons name={icon} size={20} color={c.brandPrimary} />
+        <Text style={{ color: c.onSurface, fontSize: 13, fontWeight: "600", marginTop: 6 }}>{label}</Text>
+      </View>
+    </Pressable>
+  );
+}
