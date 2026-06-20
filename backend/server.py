@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
+import calendar
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -525,7 +526,8 @@ async def dashboard():
         try:
             year = today.year if (a["month"], a["day"]) >= (today.month, today.day) else today.year + 1
             from datetime import date as _date
-            d = _date(year, a["month"], min(a["day"], 28))
+            last_day = calendar.monthrange(year, a["month"])[1]
+            d = _date(year, a["month"], min(a["day"], last_day))
             days_left = (d - today).days
             if days_left <= 120:
                 upcoming.append({
