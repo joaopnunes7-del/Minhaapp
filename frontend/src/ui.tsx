@@ -1,13 +1,20 @@
 import React from "react";
-import { View, Text, StyleSheet, Pressable, ViewStyle, TextStyle, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, Pressable, ViewStyle, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useTheme, spacing, radius } from "./theme";
+import { useTheme, spacing, radius, cardShadow, type as t } from "./theme";
 
-export function Card({ children, style, testID }: { children: React.ReactNode; style?: ViewStyle; testID?: string }) {
-  const { c } = useTheme();
+export function Card({ children, style, testID, elevated }: { children: React.ReactNode; style?: ViewStyle; testID?: string; elevated?: boolean }) {
+  const { c, isDark } = useTheme();
   return (
     <View testID={testID} style={[
-      { backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: c.border },
+      {
+        backgroundColor: isDark ? c.surfaceSecondary : c.surfaceElevated,
+        borderRadius: radius.lg,
+        padding: spacing.lg,
+        borderWidth: isDark ? 1 : 0,
+        borderColor: c.border,
+      },
+      elevated || !isDark ? cardShadow(c, "soft") : null,
       style,
     ]}>
       {children}
@@ -19,7 +26,7 @@ export function SectionTitle({ children, action, testID }: { children: string; a
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.xl, marginBottom: spacing.md, paddingHorizontal: spacing.lg }}>
-      <Text testID={testID} style={{ color: c.onSurface, fontSize: 18, fontWeight: "700" }}>{children}</Text>
+      <Text testID={testID} style={{ color: c.onSurface, ...t.h2 }}>{children}</Text>
       {action}
     </View>
   );
@@ -29,65 +36,31 @@ export function PrimaryButton({
   title, onPress, icon, loading, testID, variant = "primary", disabled,
 }: {
   title: string; onPress: () => void; icon?: keyof typeof Ionicons.glyphMap;
-  loading?: boolean; testID?: string; variant?: "primary" | "secondary" | "ghost"; disabled?: boolean;
+  loading?: boolean; testID?: string; variant?: "primary" | "secondary" | "ghost" | "danger"; disabled?: boolean;
 }) {
   const { c } = useTheme();
-  const bg = variant === "primary" ? c.brandPrimary : variant === "secondary" ? c.surfaceTertiary : "transparent";
-  const fg = variant === "primary" ? c.onBrandPrimary : c.onSurface;
+  let bg = c.brandPrimary, fg = c.onBrandPrimary;
+  if (variant === "secondary") { bg = c.surfaceTertiary; fg = c.onSurface; }
+  if (variant === "ghost") { bg = "transparent"; fg = c.onSurface; }
+  if (variant === "danger") { bg = c.error; fg = c.onError; }
   return (
     <Pressable
-      testID={testID}
-      onPress={onPress}
-      disabled={disabled || loading}
+      testID={testID} onPress={onPress} disabled={disabled || loading}
       style={({ pressed }) => ({
         backgroundColor: bg,
         opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
-        paddingVertical: 14,
-        paddingHorizontal: spacing.lg,
-        borderRadius: radius.lg,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
+        paddingVertical: 14, paddingHorizontal: spacing.lg, borderRadius: radius.md,
+        flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
       })}
     >
       {loading ? <ActivityIndicator color={fg} /> : (
         <>
           {icon && <Ionicons name={icon} size={18} color={fg} />}
-          <Text style={{ color: fg, fontWeight: "700", fontSize: 15 }}>{title}</Text>
+          <Text style={{ color: fg, ...t.bodyBold }}>{title}</Text>
         </>
       )}
     </Pressable>
   );
-}
-
-export function Field({
-  label, value, onChangeText, placeholder, keyboardType, testID, multiline,
-}: {
-  label: string; value: string; onChangeText: (v: string) => void;
-  placeholder?: string; keyboardType?: "default" | "numeric" | "decimal-pad" | "email-address";
-  testID?: string; multiline?: boolean;
-}) {
-  const { c } = useTheme();
-  return (
-    <View style={{ marginBottom: spacing.md }}>
-      <Text style={{ color: c.onSurfaceSecondary, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>{label}</Text>
-      <View style={{
-        backgroundColor: c.surfaceSecondary, borderWidth: 1, borderColor: c.border, borderRadius: radius.md,
-        paddingHorizontal: spacing.md, paddingVertical: 10,
-      }}>
-        <TextInputAuto value={value} onChangeText={onChangeText} placeholder={placeholder}
-          placeholderTextColor={c.onSurfaceTertiary} keyboardType={keyboardType}
-          color={c.onSurface} multiline={multiline} testID={testID} />
-      </View>
-    </View>
-  );
-}
-
-// Wrap TextInput to allow dynamic color/style props clearly
-import { TextInput } from "react-native";
-function TextInputAuto({ color, ...rest }: any) {
-  return <TextInput {...rest} style={{ color, fontSize: 16, minHeight: rest.multiline ? 60 : 24 }} />;
 }
 
 export function ProgressBar({
@@ -111,47 +84,37 @@ export function ProgressBar({
   );
 }
 
-export function StatPill({ label, value, tone }: { label: string; value: string; tone?: "success" | "error" | "warning" | "neutral" }) {
-  const { c } = useTheme();
-  const map = {
-    success: c.success, error: c.error, warning: c.warning, neutral: c.onSurfaceSecondary,
-  } as const;
-  const color = map[tone || "neutral"];
-  return (
-    <View style={{ paddingVertical: 4, paddingHorizontal: 10, backgroundColor: c.surfaceTertiary, borderRadius: radius.pill, alignSelf: "flex-start" }}>
-      <Text style={{ color, fontSize: 12, fontWeight: "700" }}>{label}: {value}</Text>
-    </View>
-  );
-}
-
 export function EmptyState({ icon = "wallet-outline", title, hint, action }: { icon?: keyof typeof Ionicons.glyphMap; title: string; hint?: string; action?: React.ReactNode }) {
   const { c } = useTheme();
   return (
     <View style={{ alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.sm }}>
-      <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.brandTertiary, alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={icon} size={32} color={c.brandPrimary} />
+      <View style={{ width: 80, height: 80, borderRadius: 24, backgroundColor: c.brandTertiary, alignItems: "center", justifyContent: "center" }}>
+        <Ionicons name={icon} size={34} color={c.brandPrimary} />
       </View>
-      <Text style={{ color: c.onSurface, fontSize: 17, fontWeight: "700", marginTop: 8 }}>{title}</Text>
-      {hint && <Text style={{ color: c.onSurfaceSecondary, fontSize: 14, textAlign: "center" }}>{hint}</Text>}
+      <Text style={{ color: c.onSurface, ...t.h3, marginTop: 8 }}>{title}</Text>
+      {hint && <Text style={{ color: c.onSurfaceSecondary, ...t.caption, textAlign: "center", lineHeight: 20 }}>{hint}</Text>}
       {action && <View style={{ marginTop: spacing.md }}>{action}</View>}
     </View>
   );
 }
 
-export function StickyHeader({ title, right, left }: { title: string; right?: React.ReactNode; left?: React.ReactNode }) {
+export function StickyHeader({ title, right, left, subtitle }: { title: string; right?: React.ReactNode; left?: React.ReactNode; subtitle?: string }) {
   const { c } = useTheme();
   return (
     <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md, paddingTop: spacing.sm, backgroundColor: c.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flex: 1 }}>
         {left}
-        <Text style={{ color: c.onSurface, fontSize: 28, fontWeight: "800", letterSpacing: -0.5 }}>{title}</Text>
+        <View style={{ flex: 1 }}>
+          {subtitle && <Text style={{ color: c.onSurfaceTertiary, ...t.caption }}>{subtitle}</Text>}
+          <Text style={{ color: c.onSurface, ...t.h1 }}>{title}</Text>
+        </View>
       </View>
       {right}
     </View>
   );
 }
 
-export function Row({ left, right, onPress, testID }: { left: React.ReactNode; right?: React.ReactNode; onPress?: () => void; testID?: string }) {
+export function Row({ left, right, onPress, onLongPress, testID }: { left: React.ReactNode; right?: React.ReactNode; onPress?: () => void; onLongPress?: () => void; testID?: string }) {
   const { c } = useTheme();
   const content = (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.divider }}>
@@ -159,6 +122,23 @@ export function Row({ left, right, onPress, testID }: { left: React.ReactNode; r
       {right}
     </View>
   );
-  if (onPress) return <Pressable testID={testID} onPress={onPress}>{content}</Pressable>;
+  if (onPress || onLongPress) return <Pressable testID={testID} onPress={onPress} onLongPress={onLongPress} delayLongPress={400}>{content}</Pressable>;
   return <View testID={testID}>{content}</View>;
+}
+
+export function Badge({ label, tone = "brand" }: { label: string; tone?: "brand" | "success" | "warning" | "error" | "neutral" }) {
+  const { c } = useTheme();
+  const map: any = {
+    brand: { bg: c.brandTertiary, fg: c.onBrandTertiary },
+    success: { bg: c.success + "22", fg: c.success },
+    warning: { bg: c.warning + "22", fg: c.warning },
+    error: { bg: c.error + "22", fg: c.error },
+    neutral: { bg: c.surfaceTertiary, fg: c.onSurfaceSecondary },
+  };
+  const { bg, fg } = map[tone];
+  return (
+    <View style={{ paddingHorizontal: 8, paddingVertical: 3, backgroundColor: bg, borderRadius: radius.pill, alignSelf: "flex-start" }}>
+      <Text style={{ color: fg, fontSize: 11, fontWeight: "700" }}>{label}</Text>
+    </View>
+  );
 }

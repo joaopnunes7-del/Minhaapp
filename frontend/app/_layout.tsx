@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { ThemeProvider, useTheme } from "@/src/theme";
+import { ConfirmHost } from "@/src/confirm";
 
 
 LogBox.ignoreAllLogs(true);
@@ -14,7 +15,7 @@ LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync();
 
 function RootStack() {
-  const { c, isDark } = useTheme();
+  const { c } = useTheme();
   return (
     <Stack screenOptions={{
       headerShown: false,
@@ -38,6 +39,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider>
           <RootStack />
+          <ConfirmHost />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

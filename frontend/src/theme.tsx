@@ -1,59 +1,78 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+// Refined premium palette — emerald brand, warm neutrals, OLED-friendly dark mode
 export const lightTokens = {
-  surface: "#FFFFFF",
-  onSurface: "#111111",
-  surfaceSecondary: "#F5F5F7",
-  onSurfaceSecondary: "#4B4B4D",
-  surfaceTertiary: "#EAEAEB",
-  onSurfaceTertiary: "#6B6B6D",
-  surfaceInverse: "#1C1C1E",
-  onSurfaceInverse: "#F5F5F7",
-  brand: "#2E5A44",
-  brandPrimary: "#2E5A44",
+  surface: "#F4F5F7",
+  onSurface: "#0B1220",
+  surfaceSecondary: "#FFFFFF",
+  onSurfaceSecondary: "#4B5563",
+  surfaceTertiary: "#ECEEF2",
+  onSurfaceTertiary: "#6B7280",
+  surfaceElevated: "#FFFFFF",
+  surfaceInverse: "#0B1220",
+  onSurfaceInverse: "#F6F7F9",
+
+  brand: "#0B6E4F",
+  brandPrimary: "#0B6E4F",
   onBrandPrimary: "#FFFFFF",
-  brandSecondary: "#D97736",
+  brandSecondary: "#C75B2A",
   onBrandSecondary: "#FFFFFF",
-  brandTertiary: "#E5EFE9",
-  onBrandTertiary: "#1C382A",
-  success: "#1F9D55",
+  brandTertiary: "#E6F1EC",
+  onBrandTertiary: "#063B2A",
+  brandSoft: "#F1F8F4",
+
+  success: "#16A34A",
   onSuccess: "#FFFFFF",
-  warning: "#FF9F0A",
-  onWarning: "#111111",
-  error: "#FF453A",
+  warning: "#F59E0B",
+  onWarning: "#0B1220",
+  error: "#DC2626",
   onError: "#FFFFFF",
-  border: "#E5E5EA",
-  borderStrong: "#C7C7CC",
-  divider: "#E5E5EA",
+  info: "#0E7490",
+
+  border: "#E5E7EB",
+  borderStrong: "#D1D5DB",
+  divider: "#EEF0F4",
+
+  shadowColor: "#0B1220",
+  shadowOpacity: 0.06,
 };
 
 export const darkTokens = {
-  surface: "#000000",
-  onSurface: "#FFFFFF",
-  surfaceSecondary: "#1C1C1E",
-  onSurfaceSecondary: "#EBEBF5",
-  surfaceTertiary: "#2C2C2E",
-  onSurfaceTertiary: "#D1D1D6",
+  surface: "#070A12",
+  onSurface: "#F8FAFC",
+  surfaceSecondary: "#10141C",
+  onSurfaceSecondary: "#CBD5E1",
+  surfaceTertiary: "#1A2030",
+  onSurfaceTertiary: "#94A3B8",
+  surfaceElevated: "#141826",
   surfaceInverse: "#FFFFFF",
-  onSurfaceInverse: "#000000",
-  brand: "#488A6A",
-  brandPrimary: "#488A6A",
-  onBrandPrimary: "#FFFFFF",
-  brandSecondary: "#E58E55",
-  onBrandSecondary: "#111111",
-  brandTertiary: "#243D30",
-  onBrandTertiary: "#A5D6BE",
-  success: "#32D74B",
-  onSuccess: "#111111",
-  warning: "#FF9F0A",
-  onWarning: "#111111",
-  error: "#FF453A",
+  onSurfaceInverse: "#0B1220",
+
+  brand: "#10B981",
+  brandPrimary: "#10B981",
+  onBrandPrimary: "#04150F",
+  brandSecondary: "#F59E5B",
+  onBrandSecondary: "#1A0F08",
+  brandTertiary: "#0F2B22",
+  onBrandTertiary: "#A7F3D0",
+  brandSoft: "#0B1F1A",
+
+  success: "#22C55E",
+  onSuccess: "#04150F",
+  warning: "#FBBF24",
+  onWarning: "#1A0F08",
+  error: "#F87171",
   onError: "#FFFFFF",
-  border: "#38383A",
-  borderStrong: "#545458",
-  divider: "#38383A",
+  info: "#22D3EE",
+
+  border: "#1F2632",
+  borderStrong: "#2A3344",
+  divider: "#161B26",
+
+  shadowColor: "#000000",
+  shadowOpacity: 0.4,
 };
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -100,4 +119,30 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 export const useTheme = () => useContext(Ctx);
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 };
-export const radius = { sm: 6, md: 12, lg: 20, pill: 999 };
+export const radius = { sm: 8, md: 14, lg: 20, xl: 28, pill: 999 };
+
+// Card shadow helper (Platform-aware)
+export function cardShadow(c: Tokens, intensity: "soft" | "medium" | "strong" = "soft") {
+  if (Platform.OS === "ios") {
+    const o = c.shadowOpacity * (intensity === "strong" ? 2 : intensity === "medium" ? 1.5 : 1);
+    return {
+      shadowColor: c.shadowColor,
+      shadowOffset: { width: 0, height: intensity === "strong" ? 8 : 4 },
+      shadowOpacity: o,
+      shadowRadius: intensity === "strong" ? 16 : intensity === "medium" ? 12 : 8,
+    };
+  }
+  return { elevation: intensity === "strong" ? 8 : intensity === "medium" ? 4 : 2 };
+}
+
+// Typography scale (system fonts; semibold/bold are platform defaults)
+export const type = {
+  display: { fontSize: 32, fontWeight: "800" as const, letterSpacing: -0.8 },
+  h1: { fontSize: 26, fontWeight: "800" as const, letterSpacing: -0.5 },
+  h2: { fontSize: 20, fontWeight: "700" as const, letterSpacing: -0.3 },
+  h3: { fontSize: 17, fontWeight: "700" as const, letterSpacing: -0.2 },
+  body: { fontSize: 15, fontWeight: "500" as const },
+  bodyBold: { fontSize: 15, fontWeight: "700" as const },
+  caption: { fontSize: 13, fontWeight: "500" as const },
+  micro: { fontSize: 11, fontWeight: "700" as const, textTransform: "uppercase" as const, letterSpacing: 0.4 },
+};

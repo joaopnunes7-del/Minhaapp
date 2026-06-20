@@ -1,0 +1,39 @@
+{
+  "summary": "Saldo+ v3 (Pro polish) verified: ALL acceptance criteria pass. Backend pytest 19/19 (13 prior + 6 new for v3 features). Frontend mobile UI verified at 390x844: light theme renders warm off-white background (#F4F5F7) with white card hero showing emerald gradient and Património Total + 3 columns (Corrente 1.250€ / Poupança 5.800€ / A Prazo 3.000€) and 10.050€ total; long-press on transaction row opens 'Eliminar movimento?' confirm modal with Cancelar/Eliminar buttons (testID confirm-cancel / confirm-ok); tapping Eliminar removes the row (5→4) and dashboard totals update; '+ Nova' category chip present in /nova-despesa, /nova-receita, and /nova-despesa-anual; previously-used custom categories appear automatically (Casa, Alimentação, Combustível, Ginásio chips in nova-despesa; Salário chip in nova-receita) — fed by GET /api/categories. Backend v3 endpoints all working: GET /api/categories?type=expense returns distinct sorted no-dupes list; GET /api/categories?type=income filtered correctly; GET /api/categories returns combined sorted distinct list; POST /api/reset wipes accounts/transactions/annual_expenses/goals/vehicles/fuel_entries/maintenance/tires and returns ok=true; DELETE /api/transactions/{id} correctly reverses balance (income removed → -50, expense removed → +80); DELETE /api/vehicles/{id} cascades and deletes related fuel/maintenance/tires. All previously-passing v2 tests still green (prazo accounts with interest_rate+maturity_date, maintenance brand/model, dashboard prazo_total, tx affects account balance). ConfirmHost is globally mounted in app/_layout.tsx. No regressions.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "expo packages out of sync", "issue": "expo@54.0.34 vs expected ~54.0.35, expo-font@14.0.11 vs ~14.0.12, expo-router@6.0.23 vs ~6.0.24. Pre-existing from iter 1/2. Non-blocking. Reference: /var/log/supervisor/expo.err.log"},
+      {"component": "pointerEvents deprecation warning", "issue": "Console warns 'props.pointerEvents is deprecated. Use style.pointerEvents' from RN web internals (not from our code). Non-blocking but worth tracking next major upgrade."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_saldo_plus.py",
+    "/app/backend/tests/test_v3_features.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Run `npx expo install --fix` to align minor expo package versions (pre-existing, non-blocking).",
+    "(Optional) Backend code review: server.py is 758 lines — consider splitting into routers (accounts, vehicles, dashboard, reports) before more growth.",
+    "(Optional) PUT /accounts overwrites balance with payload value, which can conflict with delta-from-transactions balance; consider stripping balance on update."
+  ],
+  "critical_code_review_comments": [
+    "ConfirmHost uses a module-level setterRef and direct setter call inside render body (`setterRef = setS;`). This works because React preserves setState identity, but it would break if multiple ConfirmHost instances were ever mounted concurrently. Single global mount in _layout.tsx is fine; consider documenting the singleton assumption.",
+    "DELETE /api/transactions/{id} now returns 404 when tx not found (correct). DELETE /api/accounts and DELETE /api/goals still silently return ok=true even for non-existent IDs — minor inconsistency.",
+    "Categories endpoint relies on db.transactions.distinct, which is correct, fast, and naturally de-duplicates. Empty/null categories filtered out. Looks good.",
+    "POST /api/reset does NOT clear settings collection (intentional, preserves theme/currency)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_v3_features.py (new file — 6 tests for v3 features)"
+  ],
+  "success_rate": { "backend": "100% (19/19)", "frontend": "100% on all v3 acceptance flows tested" },
+  "seed_data_creation": "POST /api/seed-demo used to create test data. POST /api/reset used between v3 tests to start from empty state. v3 tests prefix data with TEST_ for safety.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend tests at /app/backend/tests/{test_saldo_plus.py, test_v3_features.py}. Long-press confirm uses testIDs `confirm-cancel` and `confirm-ok`. Transaction rows have testID `tx-<id>`; maintenance `maint-<id>`; fuel `fuel-<id>`. Long-press emulation in Playwright web: page.mouse.move → mouse.down → wait 600-800ms (delayLongPress is 400-500ms) → mouse.up. Confirm modal title text patterns: 'Eliminar movimento?', 'Eliminar despesa anual?', 'Eliminar objetivo?', 'Eliminar <brand> <model>?'. GET /api/categories?type=expense|income returns sorted distinct list.",
+  "rca_of_issue": "N/A - all features work as specified. Failed to fetch warning in console is harmless dev-server HMR pings, not from app code."
+}

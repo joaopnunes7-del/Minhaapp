@@ -6,10 +6,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
 
-import { useTheme, spacing, radius } from "@/src/theme";
+import { useTheme, spacing, radius, cardShadow } from "@/src/theme";
 import { api, Vehicle, MaintenanceRecord, FuelEntry, Tire } from "@/src/api";
 import { formatEUR, formatKm, COMPONENTS_PT, formatDatePT } from "@/src/format";
 import { Card, SectionTitle, EmptyState, PrimaryButton, ProgressBar, Row, StickyHeader } from "@/src/ui";
+import { confirm } from "@/src/confirm";
 
 const CAR_HERO = "https://images.pexels.com/photos/11039663/pexels-photo-11039663.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940";
 
@@ -57,6 +58,29 @@ export default function Garagem() {
     load();
     if (params.chip && CHIPS.some(x => x.k === params.chip)) setSub(params.chip as Sub);
   }, [load, params.chip]));
+
+  const removeVehicle = async () => {
+    if (!selected) return;
+    const ok = await confirm({ title: `Eliminar ${selected.brand} ${selected.model}?`, message: "Todos os dados associados (manutenção, combustível, pneus) serão apagados.", destructive: true });
+    if (!ok) return;
+    await api.del(`/vehicles/${selected.id}`);
+    setSelectedId(null); load();
+  };
+  const removeMaint = async (m: MaintenanceRecord) => {
+    const ok = await confirm({ title: "Eliminar manutenção?", message: `${COMPONENTS_PT[m.component] || m.component} · ${formatDatePT(m.date)}`, destructive: true });
+    if (!ok) return;
+    await api.del(`/maintenance/${m.id}`); load();
+  };
+  const removeFuel = async (f: FuelEntry) => {
+    const ok = await confirm({ title: "Eliminar abastecimento?", message: `${f.liters.toFixed(2)} L · ${formatEUR(f.total_price)} · ${formatDatePT(f.date)}`, destructive: true });
+    if (!ok) return;
+    await api.del(`/fuel-entries/${f.id}`); load();
+  };
+  const removeTire = async (t: Tire) => {
+    const ok = await confirm({ title: "Eliminar pneus?", message: `${t.brand} ${t.model}`, destructive: true });
+    if (!ok) return;
+    await api.del(`/tires/${t.id}`); load();
+  };
 
   const selected = vehicles.find(v => v.id === selectedId);
 
@@ -160,20 +184,22 @@ export default function Garagem() {
 
             {selected && (
               <View style={{ paddingHorizontal: spacing.lg }}>
-                <View style={{ borderRadius: radius.lg, overflow: "hidden", height: 180, backgroundColor: c.surfaceTertiary }}>
-                  <Image source={{ uri: CAR_HERO }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-                  <LinearGradient colors={["transparent", "rgba(0,0,0,0.85)"]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 0 }} />
-                  <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg }}>
-                    <Text style={{ color: "#fff", fontSize: 22, fontWeight: "800", letterSpacing: -0.3 }}>{selected.brand} {selected.model}</Text>
-                    <View style={{ flexDirection: "row", gap: 8, marginTop: 6, alignItems: "center" }}>
-                      <View style={{ backgroundColor: "rgba(255,255,255,0.2)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
-                        <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>{selected.plate}</Text>
+                <Pressable onLongPress={removeVehicle} delayLongPress={500} testID={`vehicle-card-${selected.id}`}>
+                  <View style={[{ borderRadius: radius.lg, overflow: "hidden", height: 180, backgroundColor: c.surfaceTertiary }, cardShadow(c, "medium")]}>
+                    <Image source={{ uri: CAR_HERO }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                    <LinearGradient colors={["transparent", "rgba(0,0,0,0.85)"]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 0 }} />
+                    <View style={{ position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg }}>
+                      <Text style={{ color: "#fff", fontSize: 22, fontWeight: "800", letterSpacing: -0.3 }}>{selected.brand} {selected.model}</Text>
+                      <View style={{ flexDirection: "row", gap: 8, marginTop: 6, alignItems: "center" }}>
+                        <View style={{ backgroundColor: "rgba(255,255,255,0.2)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
+                          <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>{selected.plate}</Text>
+                        </View>
+                        <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 13 }}>{selected.year} · {selected.fuel_type}</Text>
                       </View>
-                      <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 13 }}>{selected.year} · {selected.fuel_type}</Text>
+                      <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600", marginTop: 4 }}>{formatKm(selected.current_km)}</Text>
                     </View>
-                    <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600", marginTop: 4 }}>{formatKm(selected.current_km)}</Text>
                   </View>
-                </View>
+                </Pressable>
               </View>
             )}
 
@@ -225,7 +251,7 @@ export default function Garagem() {
                     <EmptyState icon="construct-outline" title="Sem registos"
                       action={<PrimaryButton title="Registar" icon="add" testID="add-maint" onPress={() => router.push(`/nova-manutencao?vehicle=${selectedId}`)} />} />
                   ) : maint.map(m => (
-                    <Row key={m.id}
+                    <Row key={m.id} testID={`maint-${m.id}`} onLongPress={() => removeMaint(m)}
                       left={
                         <View>
                           <Text style={{ color: c.onSurface, fontWeight: "600" }}>
@@ -259,7 +285,7 @@ export default function Garagem() {
                     <EmptyState icon="water-outline" title="Sem abastecimentos"
                       action={<PrimaryButton title="Registar" icon="add" testID="add-fuel" onPress={() => router.push(`/novo-abastecimento?vehicle=${selectedId}`)} />} />
                   ) : fuel.map(f => (
-                    <Row key={f.id}
+                    <Row key={f.id} testID={`fuel-${f.id}`} onLongPress={() => removeFuel(f)}
                       left={
                         <View>
                           <Text style={{ color: c.onSurface, fontWeight: "600" }}>{f.liters.toFixed(2)} L · {formatKm(f.km)}</Text>
@@ -283,7 +309,12 @@ export default function Garagem() {
                   const used = Math.max(0, selected.current_km - t.install_km);
                   const pct = Math.max(0, Math.min(100, ((t.lifespan_km - used) / t.lifespan_km) * 100));
                   return (
-                    <View key={t.id} style={{ backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: c.border }}>
+                    <Pressable key={t.id} onLongPress={() => removeTire(t)} delayLongPress={400}
+                      testID={`tire-${t.id}`}
+                      style={({ pressed }) => [{
+                        backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg,
+                        borderWidth: 1, borderColor: c.border, opacity: pressed ? 0.85 : 1,
+                      }, cardShadow(c, "soft")]}>
                       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                         <Text style={{ color: c.onSurface, fontWeight: "700" }}>{t.brand} {t.model}</Text>
                         <Text style={{ color: c.onSurface, fontWeight: "700" }}>{pct.toFixed(0)}%</Text>
@@ -292,7 +323,7 @@ export default function Garagem() {
                         {formatKm(used)} percorridos · instalados {formatDatePT(t.install_date)}
                       </Text>
                       <View style={{ marginTop: spacing.md }}><ProgressBar value={pct} /></View>
-                    </View>
+                    </Pressable>
                   );
                 })}
               </View>

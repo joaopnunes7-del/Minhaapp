@@ -4,10 +4,11 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
 
-import { useTheme, spacing, radius } from "@/src/theme";
+import { useTheme, spacing, radius, cardShadow } from "@/src/theme";
 import { api, Account, Transaction, AnnualExpense, Goal } from "@/src/api";
 import { formatEUR, MONTHS_PT_SHORT, formatDatePT, currentMonthKey } from "@/src/format";
 import { Card, EmptyState, PrimaryButton, ProgressBar, Row, StickyHeader } from "@/src/ui";
+import { confirm } from "@/src/confirm";
 
 type TabKey = "corrente" | "poupanca" | "prazo" | "movimentos" | "anual" | "objetivos";
 
@@ -45,6 +46,27 @@ export default function Financas() {
       setAccounts(a); setTxs(t); setAnnuals(an); setGoals(g);
     } finally { setLoading(false); }
   }, []);
+
+  const removeAccount = async (a: Account) => {
+    const ok = await confirm({ title: `Eliminar ${a.name}?`, message: "Esta conta e todos os movimentos associados serão apagados.", destructive: true });
+    if (!ok) return;
+    await api.del(`/accounts/${a.id}`); load();
+  };
+  const removeTx = async (t: Transaction) => {
+    const ok = await confirm({ title: "Eliminar movimento?", message: `${t.category} · ${formatEUR(t.amount)}. Esta ação não pode ser revertida.`, destructive: true });
+    if (!ok) return;
+    await api.del(`/transactions/${t.id}`); load();
+  };
+  const removeAnnual = async (a: AnnualExpense) => {
+    const ok = await confirm({ title: "Eliminar despesa anual?", message: `${a.name} · ${formatEUR(a.amount)}.`, destructive: true });
+    if (!ok) return;
+    await api.del(`/annual-expenses/${a.id}`); load();
+  };
+  const removeGoal = async (g: Goal) => {
+    const ok = await confirm({ title: "Eliminar objetivo?", message: `${g.name}. O histórico de contribuições não é afetado.`, destructive: true });
+    if (!ok) return;
+    await api.del(`/goals/${g.id}`); load();
+  };
 
   useFocusEffect(useCallback(() => {
     load();
@@ -119,7 +141,13 @@ export default function Financas() {
                 hint={tab === "prazo" ? "Depósitos a prazo com data de vencimento e taxa de juro." : "Adicione a sua primeira conta."}
                 action={<PrimaryButton title="Adicionar Conta" icon="add" testID={`add-${tab}`} onPress={() => router.push(addRoute[tab] as any)} />} /></Card>
             ) : filtered.map(a => (
-              <View key={a.id} style={{ backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: c.border, marginBottom: spacing.md }}>
+              <Pressable key={a.id} onLongPress={() => removeAccount(a)} delayLongPress={400}
+                testID={`account-${a.id}`}
+                style={({ pressed }) => [{
+                  backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg,
+                  borderWidth: 1, borderColor: c.border, marginBottom: spacing.md,
+                  opacity: pressed ? 0.85 : 1,
+                }, cardShadow(c, "soft")]}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: c.onSurface, fontSize: 17, fontWeight: "700" }}>{a.name}</Text>
@@ -143,7 +171,7 @@ export default function Financas() {
                     )}
                   </View>
                 )}
-              </View>
+              </Pressable>
             ))}
           </View>
         )}
@@ -168,7 +196,7 @@ export default function Financas() {
               {txs.length === 0 ? (
                 <EmptyState icon="swap-vertical-outline" title="Sem movimentos este mês" hint="Adicione receitas e despesas." />
               ) : txs.map(t => (
-                <Row key={t.id}
+                <Row key={t.id} testID={`tx-${t.id}`} onLongPress={() => removeTx(t)}
                   left={
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: (t.type === "income" ? c.success : c.error) + "22", alignItems: "center", justifyContent: "center" }}>
@@ -208,7 +236,7 @@ export default function Financas() {
                   hint="Adicione seguros, IUC, revisão, etc."
                   action={<PrimaryButton title="Adicionar" icon="add" testID="add-anual" onPress={() => router.push("/nova-despesa-anual")} />} />
               ) : annuals.map(a => (
-                <Row key={a.id}
+                <Row key={a.id} testID={`an-${a.id}`} onLongPress={() => removeAnnual(a)}
                   left={
                     <View>
                       <Text style={{ color: c.onSurface, fontWeight: "600" }}>{a.name}</Text>
@@ -233,7 +261,13 @@ export default function Financas() {
             ) : goals.map(g => {
               const pct = Math.min(100, (g.current_amount / g.target_amount) * 100);
               return (
-                <View key={g.id} style={{ backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: c.border, marginBottom: spacing.md }}>
+                <Pressable key={g.id} onLongPress={() => removeGoal(g)} delayLongPress={400}
+                  testID={`goal-${g.id}`}
+                  style={({ pressed }) => [{
+                    backgroundColor: c.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg,
+                    borderWidth: 1, borderColor: c.border, marginBottom: spacing.md,
+                    opacity: pressed ? 0.85 : 1,
+                  }, cardShadow(c, "soft")]}>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                     <Text style={{ color: c.onSurface, fontSize: 16, fontWeight: "700" }}>{g.name}</Text>
                     <Text style={{ color: c.brandPrimary, fontSize: 16, fontWeight: "800" }}>{pct.toFixed(0)}%</Text>
@@ -248,7 +282,7 @@ export default function Financas() {
                     Falta {formatEUR(Math.max(0, g.target_amount - g.current_amount))}
                     {g.monthly_contribution > 0 ? ` · ${formatEUR(g.monthly_contribution)}/mês` : ""}
                   </Text>
-                </View>
+                </Pressable>
               );
             })}
           </View>
